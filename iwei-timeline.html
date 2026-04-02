@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The I–We–I Curve</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap');
+
+  :root {
+    --ink: #1a1a14;
+    --parchment: #f5f0e8;
+    --warm-mid: #e8dfc8;
+    --steel: #4a6fa5;
+    --rust: #8b3a2a;
+    --moss: #3d5a3e;
+    --gold: #b8963e;
+    --pale-steel: rgba(74,111,165,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--parchment);
+    color: var(--ink);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  header {
+    text-align: center;
+    padding: 48px 24px 16px;
+    border-bottom: 1px solid rgba(26,26,20,0.15);
+    margin-bottom: 0;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  header p {
+    margin-top: 10px;
+    font-size: 1.05rem;
+    font-style: italic;
+    color: rgba(26,26,20,0.55);
+    letter-spacing: 0.01em;
+  }
+
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    padding: 14px 24px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(26,26,20,0.6);
+    border-bottom: 1px solid rgba(26,26,20,0.1);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+
+  .legend-line {
+    width: 22px; height: 2px;
+  }
+
+  .chart-container {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    overflow-x: auto;
+  }
+
+  svg#timeline {
+    display: block;
+    min-width: 900px;
+    width: 100%;
+  }
+
+  .tooltip {
+    position: fixed;
+    background: var(--ink);
+    color: var(--parchment);
+    padding: 10px 14px;
+    border-radius: 3px;
+    font-size: 0.88rem;
+    width: 240px;
+    max-width: 240px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 100;
+    line-height: 1.45;
+    font-family: 'Crimson Pro', serif;
+  }
+
+  .tooltip strong {
+    font-family: 'Playfair Display', serif;
+    display: block;
+    font-size: 0.92rem;
+    margin-bottom: 3px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 0.8rem;
+    font-style: italic;
+    color: rgba(26,26,20,0.4);
+    letter-spacing: 0.02em;
+    border-top: 1px solid rgba(26,26,20,0.1);
+    margin-top: 8px;
+  }
+
+  /* Era labels inside SVG are styled via SVG attrs */
+</style>
+</head>
+<body>
+
+<header>
+  <h1>The I–We–I Curve</h1>
+  <p>125 years of America swinging between self and solidarity — after Putnam &amp; Garrett, <em>The Upswing</em> (2020)</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-line" style="background:#4a6fa5;height:3px;border-radius:2px;"></div>
+    <span>We–I curve</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#8b3a2a;"></div>
+    <span>Wars</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#b8963e;"></div>
+    <span>Major events</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#3d5a3e;"></div>
+    <span>Presidents</span>
+  </div>
+</div>
+
+<div class="chart-container">
+  <svg id="timeline" viewBox="0 0 1200 520" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<footer>
+  Hover any marker for detail &nbsp;·&nbsp; Based on Putnam &amp; Garrett's "I-We-I" empirical curve &nbsp;·&nbsp; <em>Unbent Truth</em>
+</footer>
+
+<script>
+const svg = document.getElementById('timeline');
+const NS = 'http://www.w3.org/2000/svg';
+const W = 1400, H = 600;
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const PAD = { top: 80, right: 50, bottom: 90, left: 90 };
+const CW = W - PAD.left - PAD.right;
+const CH = H - PAD.top - PAD.bottom;
+
+const Y_START = 1890, Y_END = 2026;
+const xScale = y => PAD.left + (y - Y_START) / (Y_END - Y_START) * CW;
+
+// The curve: "we" score 0=pure I, 1=pure We
+// Approximate Putnam's inverted-U plus current data
+const curvePoints = [
+  [1890,0.10],[1895,0.12],[1900,0.18],[1905,0.26],[1910,0.36],
+  [1915,0.44],[1920,0.50],[1925,0.55],[1930,0.54],[1935,0.62],
+  [1940,0.70],[1945,0.75],[1950,0.80],[1955,0.83],[1960,0.85],
+  [1965,0.82],[1968,0.72],[1972,0.60],[1978,0.48],[1984,0.38],
+  [1990,0.30],[1995,0.25],[2000,0.22],[2005,0.20],[2010,0.18],
+  [2015,0.17],[2020,0.20],[2026,0.22]
+];
+
+const yScale = v => PAD.top + (1 - v) * CH;
+
+function el(tag, attrs={}, parent=svg) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+  parent.appendChild(e);
+  return e;
+}
+
+// Background era bands
+const eras = [
+  { start:1890, end:1901, label:'Gilded Age', color:'rgba(139,58,42,0.07)' },
+  { start:1901, end:1933, label:'Progressive Era', color:'rgba(61,90,62,0.07)' },
+  { start:1933, end:1945, label:'New Deal / WWII', color:'rgba(74,111,165,0.09)' },
+  { start:1945, end:1964, label:'Postwar Consensus', color:'rgba(184,150,62,0.07)' },
+  { start:1964, end:1980, label:'The Fracture', color:'rgba(139,58,42,0.07)' },
+  { start:1980, end:2008, label:'Age of "I"', color:'rgba(139,58,42,0.11)' },
+  { start:2008, end:2026, label:'Now', color:'rgba(74,111,165,0.07)' },
+];
+
+eras.forEach(era => {
+  const x1 = xScale(era.start), x2 = xScale(era.end);
+  el('rect', { x:x1, y:PAD.top, width:x2-x1, height:CH, fill:era.color });
+  el('text', {
+    x: x1 + (x2-x1)/2, y: PAD.top + 13,
+    'text-anchor':'middle', fill:'rgba(26,26,20,0.35)',
+    'font-size':'9.5', 'font-family':'Crimson Pro, Georgia, serif',
+    'letter-spacing':'0.06em', 'text-transform':'uppercase',
+    style:'text-transform:uppercase'
+  }).textContent = era.label.toUpperCase();
+});
+
+// Grid lines & year labels
+[1900,1920,1940,1960,1980,2000,2020].forEach(y => {
+  const x = xScale(y);
+  el('line', { x1:x, y1:PAD.top, x2:x, y2:PAD.top+CH, stroke:'rgba(26,26,20,0.08)', 'stroke-width':1 });
+  el('text', { x, y:PAD.top+CH+16, 'text-anchor':'middle', fill:'rgba(26,26,20,0.45)', 'font-size':'11', 'font-family':'Crimson Pro, Georgia, serif' }).textContent = y;
+});
+
+// Y axis scale — ticks and labels
+const yTicks = [
+  { v:0.0,  label:'"I"' },
+  { v:0.25, label:'Low' },
+  { v:0.50, label:'Mid' },
+  { v:0.75, label:'High' },
+  { v:1.0,  label:'"We"' },
+];
+yTicks.forEach(({ v, label }) => {
+  const ty = yScale(v);
+  el('line', { x1:PAD.left-5, y1:ty, x2:PAD.left, y2:ty, stroke:'rgba(26,26,20,0.3)', 'stroke-width':1 });
+  el('line', { x1:PAD.left, y1:ty, x2:PAD.left+CW, y2:ty, stroke:'rgba(26,26,20,0.05)', 'stroke-width':1 });
+  el('text', {
+    x:PAD.left-9, y:ty+4,
+    'text-anchor':'end', fill:'rgba(26,26,20,0.5)',
+    'font-size':'10.5', 'font-family':'Crimson Pro, Georgia, serif', 'font-style':'italic'
+  }).textContent = label;
+});
+
+const axisTitle = el('text', {
+  x: PAD.left - 56, y: PAD.top + CH/2,
+  'text-anchor':'middle', fill:'rgba(26,26,20,0.3)',
+  'font-size':'9', 'font-family':'Crimson Pro, Georgia, serif',
+  'letter-spacing':'0.07em',
+  transform:`rotate(-90, ${PAD.left - 56}, ${PAD.top + CH/2})`
+});
+axisTitle.textContent = 'COMMUNITY \u2190 \u2192 INDIVIDUALISM';
+
+// Axes
+el('line', { x1:PAD.left, y1:PAD.top, x2:PAD.left, y2:PAD.top+CH, stroke:'rgba(26,26,20,0.2)', 'stroke-width':1 });
+el('line', { x1:PAD.left, y1:PAD.top+CH, x2:PAD.left+CW, y2:PAD.top+CH, stroke:'rgba(26,26,20,0.2)', 'stroke-width':1 });
+
+// Curve fill
+const fillPts = curvePoints.map(([y,v]) => `${xScale(y)},${yScale(v)}`).join(' ');
+const lastX = xScale(curvePoints[curvePoints.length-1][0]);
+el('polygon', {
+  points: `${PAD.left},${PAD.top+CH} ${fillPts} ${lastX},${PAD.top+CH}`,
+  fill:'rgba(74,111,165,0.08)'
+});
+
+// Curve line
+const linePts = curvePoints.map(([y,v]) => `${xScale(y)},${yScale(v)}`).join(' ');
+el('polyline', { points:linePts, fill:'none', stroke:'#4a6fa5', 'stroke-width':'2.5', 'stroke-linejoin':'round', 'stroke-linecap':'round' });
+
+// — EVENTS —
+const tooltip = document.getElementById('tooltip');
+
+function addMarker({ year, label, detail, color, shape='circle', above=true, stemLength=28 }) {
+  const x = xScale(year);
+  let cy = PAD.top + CH/2;
+  for (let i=0; i<curvePoints.length-1; i++) {
+    const [y0,v0] = curvePoints[i], [y1,v1] = curvePoints[i+1];
+    if (year >= y0 && year <= y1) {
+      const t = (year-y0)/(y1-y0);
+      cy = yScale(v0 + t*(v1-v0));
+      break;
+    }
+  }
+
+  const markerY = above ? cy - stemLength : cy + stemLength;
+  const labelY  = above ? markerY - 10 : markerY + 18;
+
+  el('line', { x1:x, y1:cy, x2:x, y2:above ? markerY+6 : markerY-6, stroke:color, 'stroke-width':'1', 'stroke-dasharray':'3,2', opacity:'0.55' });
+
+  let marker;
+  if (shape === 'circle') {
+    marker = el('circle', { cx:x, cy:markerY, r:5, fill:color, stroke:'white', 'stroke-width':1.5, style:'cursor:pointer' });
+  } else {
+    marker = el('polygon', {
+      points:`${x},${markerY-6} ${x+5},${markerY} ${x},${markerY+6} ${x-5},${markerY}`,
+      fill:color, stroke:'white', 'stroke-width':1.5, style:'cursor:pointer'
+    });
+  }
+
+  const txt = el('text', {
+    x, y:labelY, 'text-anchor':'middle', fill:color,
+    'font-size':'13', 'font-family':'Crimson Pro, Georgia, serif',
+    'font-weight':'600', style:'cursor:pointer; letter-spacing:0.01em'
+  });
+  txt.textContent = label;
+
+  const isRightThird = x > PAD.left + CW * 0.67;
+
+  function showTooltip(clientX, clientY) {
+    tooltip.innerHTML = `<strong>${label}</strong>${detail}`;
+    tooltip.style.opacity = 1;
+    const tipW = 254; // max-width of tooltip
+    if (isRightThird) {
+      tooltip.style.left = Math.max(4, clientX - tipW - 14) + 'px';
+      tooltip.style.right = 'auto';
+    } else {
+      tooltip.style.left = (clientX + 14) + 'px';
+      tooltip.style.right = 'auto';
+    }
+    tooltip.style.top = (clientY - 10) + 'px';
+  }
+
+  [marker, txt].forEach(e => {
+    // Mouse events
+    e.addEventListener('mouseenter', ev => showTooltip(ev.clientX, ev.clientY));
+    e.addEventListener('mousemove', ev => showTooltip(ev.clientX, ev.clientY));
+    e.addEventListener('mouseleave', () => { tooltip.style.opacity = 0; });
+    // Touch events
+    e.addEventListener('touchstart', ev => {
+      ev.preventDefault();
+      const t = ev.touches[0];
+      showTooltip(t.clientX, t.clientY);
+    }, { passive: false });
+    e.addEventListener('touchend', () => {
+      setTimeout(() => { tooltip.style.opacity = 0; }, 1800);
+    });
+  });
+}
+
+// Wars — rust red, diamonds
+const wars = [
+  { year:1898, label:'Spanish-Am.', detail:'Short but expansionist — America tests its imperial reach.', above:false, stemLength:30 },
+  { year:1917, label:'WWI entry', detail:'1917: US enters World War I. Solidarity spikes, civil liberties contract.', above:false, stemLength:30 },
+  { year:1941, label:'WWII', detail:'1941: Pearl Harbor. Collective mobilization at its peak — the apex of "We."', above:false, stemLength:55 },
+  { year:1950, label:'Korea', detail:'1950–53: Korean War. The forgotten war — community cohesion still high.', above:false, stemLength:80 },
+  { year:1965, label:'Vietnam', detail:'1965–75: Vietnam escalation begins fracturing postwar consensus.', above:false, stemLength:30 },
+  { year:2001, label:'9/11 / Iraq', detail:'2001: 9/11 produces brief solidarity spike, then Iraq War deepens polarization.', above:false, stemLength:30 },
+];
+wars.forEach(w => addMarker({ ...w, color:'#8b3a2a', shape:'diamond' }));
+
+// Presidents — moss green, circles, above the line
+const presidents = [
+  { year:1901, label:'T. Roosevelt', detail:'1901–09: Trust-busting, conservation, Progressive Era catalyst. The "we" upswing begins in earnest.', above:true, stemLength:28 },
+  { year:1913, label:'Wilson', detail:'1913–21: Woodrow Wilson. Progressive reform, Federal Reserve, WWI — and the first Red Scare.', above:true, stemLength:28 },
+  { year:1933, label:'FDR', detail:'1933–45: Franklin D. Roosevelt. The New Deal institutionalizes "We." Fireside chats as emotional attunement at scale.', above:true, stemLength:28 },
+  { year:1953, label:'Eisenhower', detail:'1953–61: Eisenhower. Peak postwar consensus — interstate highways, suburban growth, highest "We" score.', above:true, stemLength:28 },
+  { year:1963, label:'LBJ', detail:'1963–69: LBJ. Civil Rights Act, Great Society — and Vietnam. The hinge year of the curve.', above:true, stemLength:65 },
+  { year:1981, label:'Reagan', detail:'1981–89: Reagan. "Government is the problem." Individualism institutionalized as policy.', above:true, stemLength:28 },
+  { year:2009, label:'Obama', detail:'2009–17: Obama. Hope as brand. First slight uptick in "We" rhetoric — but polarization deepens structurally.', above:true, stemLength:28 },
+  { year:2020, label:'Biden/Trump', detail:'2020 onward: Pandemic solidarity flash, then fragmentation continues. Slight care-economy cultural shift.', above:true, stemLength:28 },
+];
+presidents.forEach(p => addMarker({ ...p, color:'#3d5a3e', shape:'circle' }));
+
+// Major events — gold, circles
+const events = [
+  { year:1893, label:'Panic 1893', detail:'Panic of 1893 — deep depression, labor unrest, Gilded Age cracks show.', above:true, stemLength:28 },
+  { year:1906, label:'The Jungle', detail:'The Jungle (1906) shocks the public. Empathy as political force — people feel the meatpacking workers.', above:true, stemLength:28 },
+  { year:1929, label:'Black Tuesday', detail:'Stock market crash, Oct 1929. Begins the Great Depression and the ideological collapse of pure individualism.', above:true, stemLength:28 },
+  { year:1935, label:'Social Security', detail:'Social Security Act 1935. First legal recognition that a needy person has a right to public assistance.', above:true, stemLength:28 },
+  { year:1955, label:'Montgomery Bus', detail:'1955: Montgomery Bus Boycott. The "We" of the civil rights movement — collective action as moral force.', above:true, stemLength:100 },
+  { year:1968, label:'MLK / RFK', detail:'1968: MLK and RFK assassinated. The hinge breaks. Putnam\'s curve peaks and begins its descent.', above:true, stemLength:100 },
+  { year:1995, label:'Goleman EQ', detail:'1995: Goleman\'s "Emotional Intelligence" published. The slow rehabilitation of non-cognitive data begins.', above:true, stemLength:28 },
+  { year:2020, label:'Pandemic', detail:'COVID-19 pandemic. Brief solidarity flash — then the deepest polarization in a century.', above:false, stemLength:50 },
+];
+events.forEach(e => addMarker({ ...e, color:'#b8963e', shape:'circle' }));
+
+// Peak annotation
+const peakX = xScale(1960);
+const peakY = yScale(0.85);
+el('text', { x:peakX+6, y:peakY-10, fill:'#4a6fa5', 'font-size':'12', 'font-family':'Playfair Display, Georgia, serif', 'font-style':'italic', opacity:'0.8' }).textContent = 'Peak "We" ~1960';
+
+// Current annotation
+const nowX = xScale(2026);
+const nowY = yScale(0.22);
+el('text', { x:nowX-6, y:nowY-10, fill:'rgba(26,26,20,0.4)', 'font-size':'11', 'font-family':'Crimson Pro, Georgia, serif', 'font-style':'italic', 'text-anchor':'end' }).textContent = '← Slight uptick?';
+
+// "Vibes" moment
+const vibesX = xScale(2013);
+const vibesY = yScale(0.19);
+el('circle', { cx:vibesX, cy:vibesY-22, r:3, fill:'#4a6fa5', opacity:'0.5' });
+el('text', { x:vibesX, y:vibesY-30, 'text-anchor':'middle', fill:'#4a6fa5', 'font-size':'11', 'font-family':'Crimson Pro, serif', 'font-style':'italic', opacity:'0.7' }).textContent = '"vibes" goes mainstream';
+
+</script>
+</body>
+</html>
