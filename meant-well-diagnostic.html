@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meant Well — A Diagnostic</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1A1A2E;
+    --steel: #4A6FA5;
+    --cream: #F7F4EF;
+    --warm-gray: #E8E3DA;
+    --mid-gray: #9A9188;
+    --text: #2A2520;
+    --accent: #C4773B;
+  }
+
+  body {
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'Source Serif 4', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px 80px;
+  }
+
+  .masthead {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .masthead-label {
+    font-family: 'Source Serif 4', serif;
+    font-size: 11px;
+    font-weight: 300;
+    letter-spacing: 0.3em;
+    color: var(--mid-gray);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .masthead h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(36px, 6vw, 56px);
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+
+  .masthead h1 em {
+    font-style: italic;
+    color: var(--steel);
+  }
+
+  .masthead .subtitle {
+    font-size: 15px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--mid-gray);
+    line-height: 1.5;
+  }
+
+  .divider {
+    width: 48px;
+    height: 1px;
+    background: var(--steel);
+    margin: 20px auto;
+    opacity: 0.4;
+  }
+
+  .intro {
+    max-width: 540px;
+    text-align: center;
+    margin-bottom: 52px;
+  }
+
+  .intro p {
+    font-size: 16px;
+    font-weight: 300;
+    line-height: 1.75;
+    color: var(--text);
+  }
+
+  .progress-label {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--mid-gray);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .progress-bar {
+    width: 100%;
+    max-width: 560px;
+    height: 2px;
+    background: var(--warm-gray);
+    margin-bottom: 40px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--steel);
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 2px;
+  }
+
+  .card-wrapper {
+    width: 100%;
+    max-width: 560px;
+    position: relative;
+  }
+
+  .scenario-card {
+    background: white;
+    border: 1px solid var(--warm-gray);
+    padding: 40px 44px;
+    margin-bottom: 4px;
+    position: relative;
+    box-shadow: 0 2px 20px rgba(26,26,46,0.06);
+    animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .scenario-number {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--steel);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    font-weight: 300;
+  }
+
+  .scenario-scene {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    font-style: italic;
+    color: var(--mid-gray);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  .scenario-question {
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: var(--navy);
+    margin-bottom: 32px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .option-btn {
+    background: var(--cream);
+    border: 1px solid var(--warm-gray);
+    padding: 16px 20px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Source Serif 4', serif;
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.5;
+    transition: all 0.2s ease;
+  }
+
+  .option-btn:hover {
+    background: white;
+    border-color: var(--steel);
+    color: var(--navy);
+    transform: translateX(4px);
+  }
+
+  .option-btn.selected-a {
+    background: #EEF3F9;
+    border-color: var(--steel);
+    color: var(--navy);
+  }
+
+  .option-btn.selected-b {
+    background: #FBF5EE;
+    border-color: var(--accent);
+    color: var(--navy);
+  }
+
+  .option-btn:disabled {
+    cursor: default;
+    transform: none;
+  }
+
+  .option-letter {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--mid-gray);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .reveal {
+    background: var(--navy);
+    color: var(--cream);
+    padding: 28px 32px;
+    margin-top: 0;
+    animation: fadeReveal 0.35s ease;
+    font-size: 15px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  @keyframes fadeReveal {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal .reveal-label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--steel);
+    margin-bottom: 12px;
+    font-weight: 400;
+  }
+
+  .reveal p { margin-bottom: 10px; }
+  .reveal p:last-child { margin-bottom: 0; }
+  .reveal strong { color: white; font-weight: 400; font-style: italic; }
+
+  .next-btn {
+    display: none;
+    background: transparent;
+    border: 1px solid var(--navy);
+    color: var(--navy);
+    padding: 14px 32px;
+    font-family: 'Source Serif 4', serif;
+    font-size: 13px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: all 0.2s ease;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .next-btn:hover { background: var(--navy); color: var(--cream); }
+  .next-btn.visible { display: block; }
+
+  .results {
+    display: none;
+    max-width: 560px;
+    width: 100%;
+    animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .results.visible { display: block; }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .results-header .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--mid-gray);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .results-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .results-header h2 em { font-style: italic; color: var(--steel); }
+
+  .results-header .result-sub {
+    font-size: 16px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--mid-gray);
+    line-height: 1.6;
+  }
+
+  .score-row {
+    display: flex;
+    gap: 12px;
+    margin: 32px 0;
+  }
+
+  .score-block {
+    flex: 1;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid var(--warm-gray);
+  }
+
+  .score-block .score-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .score-block.a-block .score-num { color: var(--steel); }
+  .score-block.b-block .score-num { color: var(--accent); }
+
+  .score-block .score-label {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mid-gray);
+    line-height: 1.4;
+  }
+
+  .result-body {
+    background: white;
+    border: 1px solid var(--warm-gray);
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    font-size: 16px;
+    font-weight: 300;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .result-body p { margin-bottom: 16px; }
+  .result-body p:last-child { margin-bottom: 0; }
+
+  .result-body .pullquote {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-style: italic;
+    color: var(--navy);
+    border-left: 2px solid var(--steel);
+    padding-left: 20px;
+    margin: 24px 0;
+    line-height: 1.6;
+  }
+
+  .newsletter-cta {
+    background: var(--navy);
+    color: var(--cream);
+    padding: 28px 32px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  .newsletter-cta strong {
+    display: block;
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 400;
+    margin-bottom: 8px;
+    color: white;
+  }
+
+  .restart-btn {
+    display: block;
+    text-align: center;
+    margin-top: 20px;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mid-gray);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: 'Source Serif 4', serif;
+    width: 100%;
+    padding: 8px;
+    transition: color 0.2s;
+  }
+
+  .restart-btn:hover { color: var(--navy); }
+
+  @media (max-width: 480px) {
+    .scenario-card { padding: 28px 24px; }
+    .result-body { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="masthead-label">Unbent Truth — Interactive</div>
+  <h1><em>Meant Well</em></h1>
+  <div class="divider"></div>
+  <p class="subtitle">A short diagnostic on kindness<br>and who actually carries it.</p>
+</div>
+
+<div class="intro">
+  <p>Four scenarios. No wrong answers — just a mirror. Pick what you'd actually do, then see who ends up with the tab.</p>
+</div>
+
+<div class="progress-label" id="progress-label">Scenario 1 of 4</div>
+<div class="progress-bar">
+  <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+</div>
+
+<div class="card-wrapper" id="card-wrapper"></div>
+<button class="next-btn" id="next-btn">Next scenario →</button>
+<div class="results" id="results"></div>
+
+<script>
+const scenarios = [
+  {
+    number: "Scenario 01",
+    scene: "A friend is venting about a problem at work. They're not asking for advice — just talking it through.",
+    question: "They pause. What do you do?",
+    options: [
+      { letter: "A", text: "Jump in with suggestions. You can see exactly what they should do and it feels wrong not to say it." },
+      { letter: "B", text: "Ask how they're feeling about it. Let them decide if they want solutions." }
+    ],
+    reveals: [
+      {
+        label: "The tab",
+        text: "You meant to help. But they came to be heard, not fixed. Now they have to receive your advice graciously, explain why it won't work, or worse — follow it to avoid seeming ungrateful. <strong>You got the relief of having been useful. They lost the conversation they actually needed.</strong>"
+      },
+      {
+        label: "The tab",
+        text: "You gave them something harder to offer than advice: room. The problem stayed theirs to solve, which is usually what people actually want. <strong>Listening without fixing is its own kind of generosity — and it costs more than speaking.</strong>"
+      }
+    ]
+  },
+  {
+    number: "Scenario 02",
+    scene: "A colleague just presented in a team meeting. You want them to know they did well.",
+    question: "How do you tell them?",
+    options: [
+      { letter: "A", text: "Call it out in the room — 'That was really impressive, genuinely one of the best presentations we've had.'" },
+      { letter: "B", text: "Send them a message afterward. Same words, just between you and them." }
+    ],
+    reveals: [
+      {
+        label: "The tab",
+        text: "The compliment was genuine. But now they're on the spot — in front of their manager, their peers, everyone watching to see how they handle being singled out. They have to perform humility or gratitude in real time, in public, without warning. <strong>You felt warm. They felt watched.</strong>"
+      },
+      {
+        label: "The tab",
+        text: "The compliment landed without an audience attached. They got to receive it privately, respond honestly, and feel good without having to perform feeling good. <strong>Same kindness. Delivered on their terms instead of yours.</strong>"
+      }
+    ]
+  },
+  {
+    number: "Scenario 03",
+    scene: "You're splitting the bill at dinner with three friends. Everyone's ordered roughly the same.",
+    question: "Before anyone pulls out their card, you announce you're tipping 25% for the table. What happens next?",
+    options: [
+      { letter: "A", text: "You say it anyway. It's the right thing to do and someone has to lead." },
+      { letter: "B", text: "You tip 25% on your share quietly and say nothing about what others should do." }
+    ],
+    reveals: [
+      {
+        label: "The tab",
+        text: "Your generosity just became everyone else's obligation. The person who was going to tip 18% now looks cheap. The person who can't really afford 25% has to choose between their budget and their reputation. <strong>You got to feel magnanimous. They got a social bill they didn't order.</strong>"
+      },
+      {
+        label: "The tab",
+        text: "You tipped what you wanted without turning it into a group policy. Your generosity stayed yours. Everyone else kept theirs. <strong>Kindness that doesn't require an audience tends to cost the right person.</strong>"
+      }
+    ]
+  },
+  {
+    number: "Scenario 04",
+    scene: "You and a close friend had a tense exchange two days ago. Nothing was resolved. They've gone quiet.",
+    question: "You decide to reach out. What do you send?",
+    options: [
+      { letter: "A", text: "'Just wanted to check in and make sure you're okay.' You need to know where things stand." },
+      { letter: "B", text: "'I've been thinking about what happened. I think I could have handled it better — open to talking when you're ready.'" }
+    ],
+    reveals: [
+      {
+        label: "The tab",
+        text: "The check-in looks caring. But 'are you okay' after a conflict is often a request for reassurance dressed as concern. They now have to manage your anxiety about the relationship on top of processing their own feelings. <strong>You got relief. They got another thing to respond to.</strong>"
+      },
+      {
+        label: "The tab",
+        text: "You took responsibility without demanding a response. You gave them somewhere to return to when they're ready, without requiring them to manage your feelings first. <strong>The message was about them, not about your need to know where things stand.</strong>"
+      }
+    ]
+  }
+];
+
+let current = 0;
+let answers = [];
+let selectedOption = null;
+
+function getResultProfile(answers) {
+  const aCount = answers.filter(a => a === 0).length;
+  const bCount = answers.filter(a => a === 1).length;
+
+  if (aCount === 4) return {
+    headline: "You mean well.<br><em>Almost too well.</em>",
+    sub: "The impulse is good. The direction needs a small adjustment.",
+    body: `<p>In every scenario, you reached for the kind gesture — and in each case, the gesture cost the other person something. Not because you're unkind. Because the impulse moved faster than the attention did.</p>
+    <div class="pullquote">The difference between a gesture and a gift is who has to carry it.</div>
+    <p>The fix isn't to stop being kind. It's one beat of genuine attention before the gesture: not "what can I do here," but "what does this person actually need right now?"</p>
+    <p>Sometimes those answers are the same. More often than we'd like, they're not.</p>`
+  };
+
+  if (bCount === 4) return {
+    headline: "You look first.<br><em>Then you act.</em>",
+    sub: "That's rarer than it sounds.",
+    body: `<p>In each scenario, you chose the option that required something from you — the discomfort of not jumping in, the patience of letting the other person lead, the restraint of keeping your generosity to yourself.</p>
+    <div class="pullquote">Real kindness doesn't ask for a receipt.</div>
+    <p>That doesn't mean the gestures are wrong. It means you've noticed the difference between performing kindness and practicing it. The former is about you. The latter is about them.</p>
+    <p>Most people don't make that distinction consciously. You're making it.</p>`
+  };
+
+  if (aCount >= 3) return {
+    headline: "Mostly gesture,<br><em>occasionally gift.</em>",
+    sub: "The impulse is generous. The aim is slightly off.",
+    body: `<p>Most of the time, your instinct reaches for the visible, active version of kindness — the advice, the public praise, the announced tip, the check-in. The impulse is real. But the gesture tends to move faster than the attention, and the cost lands on the other person more often than you'd intend.</p>
+    <div class="pullquote">Kindness that hasn't quite looked at the other person yet is still kindness. It just landed somewhere else.</div>
+    <p>The tell is consistent: who ends up doing more work after the kind act? One beat of genuine attention before the gesture changes most of these — not cynicism, just looking first.</p>`
+  };
+
+  if (bCount >= 3) return {
+    headline: "Mostly gift,<br><em>occasionally gesture.</em>",
+    sub: "You're paying attention. Most of the time.",
+    body: `<p>Most of your instincts looked first — at what the other person needed, not at what would make you feel like you'd helped. A couple of times the impulse moved faster than the attention and the cost landed somewhere it wasn't meant to.</p>
+    <div class="pullquote">The difference between a gesture and a gift is who has to carry it.</div>
+    <p>You already know the distinction. The work is just keeping it in view in the moments when the kind impulse arrives fast and the situation feels obvious.</p>`
+  };
+
+  return {
+    headline: "Somewhere<br><em>in between.</em>",
+    sub: "Which is exactly where most people are.",
+    body: `<p>Some of your instincts looked first — at what the other person actually needed, not at what would make you feel like you'd helped. Some reached for the visible gesture before checking whether it was useful.</p>
+    <div class="pullquote">The difference between a gesture and a gift is who has to carry it.</div>
+    <p>The tell is consistent across all four: who ends up doing more work after the kind act? If the answer is the person you were trying to help, the impulse was real but the direction was slightly off.</p>
+    <p>One beat of genuine attention before the gesture changes most of these. Not cynicism — just looking first.</p>`
+  };
+}
+
+function renderScenario() {
+  const s = scenarios[current];
+  selectedOption = null;
+
+  document.getElementById('progress-label').textContent = `Scenario ${current + 1} of ${scenarios.length}`;
+  document.getElementById('progress-fill').style.width = `${(current / scenarios.length) * 100}%`;
+  document.getElementById('next-btn').classList.remove('visible');
+
+  const wrapper = document.getElementById('card-wrapper');
+  wrapper.innerHTML = `
+    <div class="scenario-card">
+      <div class="scenario-number">${s.number}</div>
+      <div class="scenario-scene">${s.scene}</div>
+      <div class="scenario-question">${s.question}</div>
+      <div class="options" id="options">
+        ${s.options.map((opt, i) => `
+          <button class="option-btn" onclick="selectOption(${i})" id="opt-${i}">
+            <span class="option-letter">${opt.letter}</span>
+            ${opt.text}
+          </button>
+        `).join('')}
+      </div>
+      <div id="reveal-area"></div>
+    </div>
+  `;
+}
+
+function selectOption(index) {
+  if (selectedOption !== null) return;
+  selectedOption = index;
+  answers.push(index);
+
+  const s = scenarios[current];
+  const reveal = s.reveals[index];
+
+  document.querySelectorAll('.option-btn').forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === index) btn.classList.add(index === 0 ? 'selected-a' : 'selected-b');
+  });
+
+  document.getElementById('reveal-area').innerHTML = `
+    <div class="reveal">
+      <div class="reveal-label">${reveal.label}</div>
+      <p>${reveal.text}</p>
+    </div>
+  `;
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.classList.add('visible');
+  nextBtn.textContent = current < scenarios.length - 1 ? 'Next scenario \u2192' : 'See your results \u2192';
+}
+
+function nextScenario() {
+  current++;
+  if (current >= scenarios.length) {
+    showResults();
+  } else {
+    renderScenario();
+    document.getElementById('card-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function showResults() {
+  document.getElementById('card-wrapper').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('progress-label').style.display = 'none';
+  document.querySelector('.progress-bar').style.display = 'none';
+
+  const aCount = answers.filter(a => a === 0).length;
+  const bCount = answers.filter(a => a === 1).length;
+  const profile = getResultProfile(answers);
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.innerHTML = `
+    <div class="results-header">
+      <div class="eyebrow">Your result</div>
+      <h2>${profile.headline}</h2>
+      <p class="result-sub">${profile.sub}</p>
+    </div>
+    <div class="score-row">
+      <div class="score-block a-block">
+        <div class="score-num">${aCount}</div>
+        <div class="score-label">Gesture<br>first</div>
+      </div>
+      <div class="score-block b-block">
+        <div class="score-num">${bCount}</div>
+        <div class="score-label">Attention<br>first</div>
+      </div>
+    </div>
+    <div class="result-body">${profile.body}</div>
+    <div class="newsletter-cta">
+      <strong>Unbent Truth</strong>
+      This diagnostic is from the issue <em>Meant Well</em> \u2014 on kindness, performed and otherwise.<br>
+      The world makes more sense than it looks.
+    </div>
+    <button class="restart-btn" onclick="restart()">Start over</button>
+  `;
+
+  resultsEl.classList.add('visible');
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function restart() {
+  current = 0;
+  answers = [];
+  selectedOption = null;
+  document.getElementById('card-wrapper').style.display = 'block';
+  document.getElementById('progress-label').style.display = 'block';
+  document.querySelector('.progress-bar').style.display = 'block';
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('next-btn').style.display = '';
+  renderScenario();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.getElementById('next-btn').addEventListener('click', nextScenario);
+renderScenario();
+</script>
+</body>
+</html>
